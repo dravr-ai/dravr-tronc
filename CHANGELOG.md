@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.4.0] — 2026-11-30
+
+### Added
+
+- feat(mcp): export presented_credential for routes beside POST /mcp
+
+
 ## [8.3.0] — 2026-11-27
 
 ### Added
