@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.5.1] — 2026-12-03
+
+### Fixed
+
+- fix(license): ship the LICENSE-MIT and LICENSE-APACHE texts
+
+
 ## [8.5.0] — 2026-12-03
 
 ### Added
