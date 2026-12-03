@@ -181,11 +181,13 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-uti
 tokio-util = { version = "0.7", default-features = false }
 # `ServiceClient::connect_websocket`. 0.29 is the line axum 0.8's `ws` links,
 # so a host serving and dialling WebSockets resolves one tungstenite. rustls on
-# ring with webpki roots, the TLS stack reqwest's `rustls-tls` already links;
-# the config is built with the provider named, so a process with no default
-# provider (or two) still connects.
+# aws-lc-rs with webpki roots, because ring has no ML-KEM: with
+# `prefer-post-quantum` the hybrid X25519MLKEM768 is the first key share the
+# socket offers. The config is built with the provider named, so a process
+# with no default provider (or two: reqwest's `rustls-tls` still links ring)
+# still connects.
 tokio-tungstenite = { version = "0.29", default-features = false, features = ["connect", "rustls-tls-webpki-roots"], optional = true }
-rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"], optional = true }
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "prefer-post-quantum", "std", "tls12"], optional = true }
 webpki-roots = { version = "1", optional = true }
 tracing = "0.1"
 # Spans only: tronc records metrics through the opentelemetry API, never

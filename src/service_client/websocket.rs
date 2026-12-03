@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use reqwest::header::{HeaderValue, AUTHORIZATION};
 use reqwest::Url;
-use rustls::crypto::ring::default_provider;
+use rustls::crypto::aws_lc_rs;
 use rustls::{ClientConfig, RootCertStore};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
@@ -59,9 +59,11 @@ impl ServiceClient {
     /// the service's ID token as `Authorization` (none on loopback), a fresh
     /// request id, and with `otel` the current trace context. The scheme
     /// follows the base URL: `wss` for `https`, `ws` for a loopback `http`.
-    /// TLS uses rustls with the webpki roots on the `ring` provider, chosen
-    /// here, so a process with no default crypto provider, or two, still
-    /// connects.
+    /// TLS uses rustls with the webpki roots on the `aws-lc-rs` provider,
+    /// chosen here, so a process with no default crypto provider, or two,
+    /// still connects; its first key share is the hybrid post-quantum
+    /// X25519MLKEM768, with X25519 and the NIST curves after it for a server
+    /// that has no ML-KEM.
     ///
     /// Never re-sent. The handshake has [`WEBSOCKET_HANDSHAKE_TIMEOUT`].
     ///
@@ -189,10 +191,13 @@ impl ServiceClient {
     }
 }
 
-/// One rustls config for every socket: webpki roots on the `ring` provider.
+/// One rustls config for every socket: webpki roots on the `aws-lc-rs`
+/// provider, whose `prefer-post-quantum` key-exchange order puts
+/// X25519MLKEM768 first.
 ///
-/// A `Result` because rustls types the version check as fallible; the `ring`
-/// provider supports the default versions, so it holds the config in practice.
+/// A `Result` because rustls types the version check as fallible; the
+/// `aws-lc-rs` provider supports the default versions, so it holds the config
+/// in practice.
 fn tls_config() -> Result<Arc<ClientConfig>, rustls::Error> {
     static CONFIG: OnceLock<Result<Arc<ClientConfig>, rustls::Error>> = OnceLock::new();
     CONFIG
@@ -200,7 +205,7 @@ fn tls_config() -> Result<Arc<ClientConfig>, rustls::Error> {
             let roots = RootCertStore {
                 roots: webpki_roots::TLS_SERVER_ROOTS.to_vec(),
             };
-            let provider = Arc::new(default_provider());
+            let provider = Arc::new(aws_lc_rs::default_provider());
             let config = ClientConfig::builder_with_provider(provider)
                 .with_safe_default_protocol_versions()?
                 .with_root_certificates(roots)
@@ -223,6 +228,7 @@ mod tests {
     use axum::Router;
     use futures::{SinkExt, StreamExt};
     use reqwest::Client;
+    use rustls::NamedGroup;
     use serial_test::serial;
     use tokio::net::TcpListener;
     use tokio::sync::mpsc;
@@ -375,9 +381,32 @@ mod tests {
     }
 
     #[test]
-    fn the_tls_config_is_built_once_on_ring() {
+    fn the_tls_config_is_built_once() {
         let first = tls_config().unwrap(); // Safe: test assertion
         let second = tls_config().unwrap(); // Safe: test assertion
         assert!(Arc::ptr_eq(&first, &second));
+    }
+
+    /// The config the socket dials with offers the hybrid post-quantum group
+    /// first, so a server with ML-KEM agrees on it without a retry, and keeps
+    /// classical X25519 for one without.
+    #[test]
+    fn the_tls_config_offers_x25519mlkem768_first() {
+        let config = tls_config().unwrap(); // Safe: test assertion
+        let groups: Vec<NamedGroup> = config
+            .crypto_provider()
+            .kx_groups
+            .iter()
+            .map(|group| group.name())
+            .collect();
+        assert_eq!(
+            groups.first(),
+            Some(&NamedGroup::X25519MLKEM768),
+            "bug: the websocket TLS config must offer X25519MLKEM768 first, offered {groups:?}"
+        );
+        assert!(
+            groups.contains(&NamedGroup::X25519),
+            "bug: the websocket TLS config dropped classical X25519, offered {groups:?}"
+        );
     }
 }
