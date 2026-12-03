@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.5.0] — 2026-12-03
+
+### Added
+
+- feat(service-client): WebSocket TLS offers X25519MLKEM768 first
+
+
 ## [8.4.0] — 2026-11-30
 
 ### Added
