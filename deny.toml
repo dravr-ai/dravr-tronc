@@ -1,0 +1,92 @@
+# dravr-tronc's cargo-deny configuration: dravr-build-config's cargo/deny.toml
+# plus the reviewed exceptions below. Keep the rest identical to the shared file.
+#
+# Source: dravr-build-config/cargo/deny.toml (cargo-deny config format v2)
+#
+# Every dravr Rust repo runs it through ci/deny.sh, from CI's deny job
+# (.github/workflows/deny.yml) and locally. A repo that needs an exception keeps
+# its own deny.toml at its root, which ci/deny.sh reads instead of this one:
+# copy this file and add the exception there.
+#
+# An ignore entry is a reviewed exception, never a silence. Each one sits under
+# a comment block that says why it is safe and ends with
+#   # Next Review: YYYY-MM-DD
+# ci/deny-review-dates.sh fails the job once that date has passed, so an
+# exception is read again on time instead of outliving its reason.
+
+[graph]
+all-features = true
+
+[advisories]
+version = 2
+# Vulnerabilities always fail (the v2 default). Unmaintained and unsound crates
+# fail when the workspace depends on them directly; deep in the tree they are
+# the direct dependency's to replace.
+unmaintained = "workspace"
+unsound = "workspace"
+# A yanked version is one `cargo update` away from fixed.
+yanked = "deny"
+ignore = [
+    # RUSTSEC-2026-0543 (chrono) and RUSTSEC-2026-0555 (chrono-tz): unmaintained,
+    # no vulnerability. Both are dev-dependencies only: the date tests compare
+    # every formatter, parser and codec of `dravr_tronc::dates` against what
+    # chrono, chrono-tz and sqlx's chrono support produce. No tronc build a
+    # consumer links contains either.
+    # Remove when the date tests no longer need a chrono reference.
+    # Next Review: 2027-01-04
+    "RUSTSEC-2026-0543",
+    "RUSTSEC-2026-0555",
+    # RUSTSEC-2026-0459 (CVE-2026-119375): bundled SQLite < 3.54.0, through
+    # libsqlite3-sys 0.30.1, which sqlx 0.8 pins. tronc only implements sqlx's
+    # Type/Encode/Decode traits for the date types, behind `sqlx08-sqlite`;
+    # it opens no database. The SQLite a binary links is chosen by the
+    # consumer's own sqlx and judged by the consumer's own cargo deny.
+    # Fixed by libsqlite3-sys >= 0.39, which sqlx 0.9.1 accepts: remove with
+    # an sqlx 0.9 feature (carnet, sqlx 0.9 migration).
+    # Next Review: 2027-01-04
+    "RUSTSEC-2026-0459",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+workspace-default-features = "allow"
+external-default-features = "allow"
+# Path dependencies inside a workspace carry no version on purpose.
+allow-wildcard-paths = true
+allow = []
+deny = []
+skip = []
+skip-tree = []
+
+[licenses]
+version = 2
+confidence-threshold = 0.93
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "0BSD",
+    "Unicode-3.0",
+    "Unicode-DFS-2016",
+    "Zlib",
+    "OpenSSL",
+    "BSL-1.0",
+    "CC0-1.0",
+    "CDLA-Permissive-2.0",
+    "MPL-2.0",
+    "Unlicense",
+]
+exceptions = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+
+[sources.allow-org]
+github = ["dravr-ai"]
