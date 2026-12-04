@@ -17,7 +17,20 @@ categories = ["web-programming::http-server", "network-programming"]
 # Agent tooling, not crate content: .claude/skills links into the git-ignored
 # .savoir clone, which a CI checkout never has, and a dangling link fails
 # `cargo package`.
-exclude = [".claude"]
+# What crates.io gets: the library, its examples, tests and conformance data,
+# licences and docs. Without this the package carried the build-config
+# submodule, agent instructions, CI workflows and repo scripts.
+include = [
+    "/src/**",
+    "/examples/**",
+    "/tests/**",
+    "/conformance/**",
+    "/Cargo.toml",
+    "/README.md",
+    "/CHANGELOG.md",
+    "/LICENSE-MIT",
+    "/LICENSE-APACHE",
+]
 
 [features]
 default = []
