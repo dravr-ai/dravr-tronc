@@ -1,11 +1,12 @@
 // ABOUTME: PostgreSQL encoding goldens: the bytes the date types send, written out and compared with sqlx's chrono encoder
-// ABOUTME: No server is contacted: the argument buffer is filled in memory and its bytes are read
+// ABOUTME: No server is contacted; included once per sqlx line by dates_sqlx08.rs and dates_sqlx09.rs
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use dravr_tronc::dates::{CivilDate, CivilDateTime, CivilTime, Timestamp};
+use super::sqlx;
 use sqlx::encode::IsNull;
 use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo};
 use sqlx::{Encode, Postgres, Type, TypeInfo};

@@ -1,11 +1,12 @@
 // ABOUTME: SQLite storage goldens through real sqlx: rows written by sqlx's chrono support and by the date types
-// ABOUTME: Pins the stored text, proves each side decodes the other's rows, and covers every shape sqlx reads
+// ABOUTME: Pins the stored text and every shape sqlx reads; included once per sqlx line by dates_sqlx08.rs and dates_sqlx09.rs
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai
 
 use chrono::{DateTime, NaiveDate, NaiveDateTime, NaiveTime, Utc};
 use dravr_tronc::dates::{CivilDate, CivilDateTime, CivilTime, Elapsed, Timestamp};
+use super::sqlx;
 use sqlx::sqlite::SqliteConnection;
 use sqlx::{Connection, Row};
 
@@ -42,7 +43,12 @@ const RAW: &str = "SELECT
     FROM stamps WHERE writer = ? ORDER BY id";
 
 async fn database() -> SqliteConnection {
-    let mut connection = SqliteConnection::connect("sqlite::memory:").await.unwrap();
+    // A private in-memory database: `sqlite::memory:` is a shared-cache name
+    // each sqlx line numbers from zero, so the 0.8 and 0.9 suites in one
+    // binary would open each other's tables.
+    let mut connection = SqliteConnection::connect("sqlite://?mode=memory&cache=private")
+        .await
+        .unwrap();
     sqlx::query(SCHEMA).execute(&mut connection).await.unwrap();
     connection
 }

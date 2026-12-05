@@ -66,6 +66,8 @@
 //! | `zones` | `Zone` and `LocalResolution`, with the IANA zone database compiled into the binary |
 //! | `sqlx08-sqlite` | sqlx 0.8 `Type` / `Encode` / `Decode` for SQLite |
 //! | `sqlx08-postgres` | the same for PostgreSQL, and `PgHasArrayType` |
+//! | `sqlx09-sqlite` | sqlx 0.9 `Type` / `Encode` / `Decode` for SQLite, the same values |
+//! | `sqlx09-postgres` | the same for PostgreSQL, and `PgHasArrayType` |
 //! | `schemars1` | `schemars::JsonSchema` (also on with `computation`) |
 //!
 //! # Moving a field from chrono
@@ -165,13 +167,17 @@ mod elapsed;
 mod error;
 mod offset;
 mod pattern;
+#[cfg(any(feature = "sqlx08-postgres", feature = "sqlx09-postgres"))]
+mod pg_binary;
 #[cfg(feature = "schemars1")]
 mod schema;
 mod serde_impls;
-#[cfg(feature = "sqlx08-postgres")]
-mod sqlx_postgres;
-#[cfg(feature = "sqlx08-sqlite")]
-mod sqlx_sqlite;
+#[cfg(any(feature = "sqlx08-sqlite", feature = "sqlx09-sqlite"))]
+mod sqlite_text;
+#[cfg(any(feature = "sqlx08-sqlite", feature = "sqlx08-postgres"))]
+mod sqlx08;
+#[cfg(any(feature = "sqlx09-sqlite", feature = "sqlx09-postgres"))]
+mod sqlx09;
 mod text;
 mod timestamp;
 mod weekday;
