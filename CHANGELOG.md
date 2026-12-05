@@ -1,5 +1,22 @@
 # Changelog
 
+## [8.6.0] — 2026-12-05
+
+### Added
+
+- feat(dates): sqlx 0.9 codecs behind sqlx09-sqlite and sqlx09-postgres
+
+### Fixed
+
+- fix(package): ship only the library, tests and licences to crates.io
+- fix(deps): run cargo deny on every push and weekly
+- fix(deps): clear the lockfile's fixable RUSTSEC advisories
+
+### Other
+
+- chore(phases): retire the armed testkit and log-ceilings entries
+
+
 ## [8.5.1] — 2026-12-03
 
 ### Fixed
