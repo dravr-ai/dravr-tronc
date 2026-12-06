@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.7.0] — 2026-12-06
+
+### Added
+
+- feat(resend): contacts, broadcasts, email headers, webhook verification
+
+
 ## [8.6.0] — 2026-12-05
 
 ### Added
