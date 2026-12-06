@@ -26,6 +26,8 @@ mod otel_observer_test;
 mod request_cancellation_test;
 mod request_guard_test;
 mod request_meta_test;
+#[cfg(feature = "notifications")]
+mod resend_test;
 mod schema_2020_12_test;
 #[cfg(feature = "schema-validation")]
 mod schema_validation_test;

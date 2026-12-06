@@ -257,7 +257,8 @@ once, last. See [Request guard](#request-guard).
 | `iam` *(feature `google-iam`)* | Google ID tokens, both ends — `IdTokenSource` to call, `require_google_id_token` to be called; `GoogleKeySet`, the cache of Google's signing keys for one key-set URL, refetching for an unknown `kid` at most every 30s |
 | `service_client` *(feature `service-client`)* | `ServiceClient` — the client half of `server::request_guard`: ID-token auth (none on loopback), a fresh `x-request-id` per attempt, one re-send of a GET whose connection closed, shed and could-not-finish answers as typed errors |
 | `notifications::slack` *(feature `notifications`)* | Slack request-signature verification |
-| `notifications::ResendClient` *(feature `notifications`)* | The one Resend send path — alert and transactional mail — retrying a `429` within the advertised reset |
+| `notifications::ResendClient` *(feature `notifications`)* | The one Resend client — alert and transactional mail (`ResendMessage` adds headers such as `List-Unsubscribe`), contacts (create, update and delete by id or email, add to a segment) and broadcasts (create, send now or scheduled) — every call with the bearer, a `User-Agent` and JSON, retrying a `429` within the advertised reset; `with_api_origin` points it at a stand-in |
+| `notifications::verify_resend_webhook` *(feature `notifications`)* | The Svix signature on a Resend webhook — HMAC-SHA256 over `{svix-id}.{svix-timestamp}.{raw body}`, any `v1` entry, constant-time, five minutes' tolerance either way; `ResendWebhookEvent` / `ResendContactEventData` read `contact.updated` |
 | `server::request_guard` | Request ids, panic → JSON `500`, per-router deadline → JSON `504`, completion and dropped-request logs |
 | `server::shed` | `shed_response` — the `503` + `Retry-After` + `retry_after_secs` answer of a service that will not start a request |
 | `server::health` | `HealthResponse` builder with HTTP status codes |
