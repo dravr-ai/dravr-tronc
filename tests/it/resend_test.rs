@@ -25,7 +25,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Router;
 use dravr_tronc::notifications::{
     ResendBody, ResendBroadcast, ResendClient, ResendContact, ResendContactUpdate, ResendEmail,
-    ResendError,
+    ResendError, ResendTopic, ResendTopicSubscription,
 };
 use reqwest::Client;
 use serde_json::{json, Value};
@@ -33,7 +33,7 @@ use tokio::net::TcpListener;
 
 const API_KEY: &str = "re_test_key";
 
-/// One request the stand-in received.
+/// One request the stand-in received; `path` keeps its query string.
 #[derive(Debug, Clone)]
 struct Seen {
     method: Method,
@@ -79,7 +79,9 @@ async fn answer_as_resend(
     let body = (!body.is_empty()).then(|| serde_json::from_slice(&body).expect("a JSON body"));
     stand_in.seen.lock().unwrap().push(Seen {
         method,
-        path: uri.path().to_owned(),
+        path: uri
+            .path_and_query()
+            .map_or_else(|| uri.path().to_owned(), |p| p.as_str().to_owned()),
         headers,
         body,
     });
@@ -222,6 +224,79 @@ async fn a_contact_is_created_updated_joined_to_a_segment_and_deleted() {
                 None
             ),
             (Method::DELETE, "/contacts/c-1", None),
+        ]
+    );
+}
+
+#[tokio::test]
+async fn a_contact_is_created_with_its_topics_and_its_topics_are_read_page_by_page() {
+    let (client, stand_in) = client_and_stand_in(vec![
+        ok(r#"{"object":"contact","id":"c-1"}"#),
+        ok(r#"{"object":"list","has_more":true,"data":[
+            {"id":"t-1","name":"Weekly","description":null,"subscription":"opt_in","created_at":"2026-12-07 21:17:42+00"}
+        ]}"#),
+        ok(r#"{"object":"list","has_more":false,"data":[
+            {"id":"t-2","name":"Digest","subscription":"opt_out","created_at":"2026-12-07 21:17:43+00"}
+        ]}"#),
+        ok(r#"{"object":"list","has_more":true,"data":[]}"#),
+    ])
+    .await;
+
+    client
+        .create_contact(
+            &ResendContact::new("steve@example.com")
+                .with_segment("seg-fr")
+                .with_topic("t-1", ResendTopicSubscription::OptIn),
+        )
+        .await
+        .unwrap();
+    let topics = client.contact_topics("steve@example.com").await.unwrap();
+    assert_eq!(
+        topics,
+        vec![
+            ResendTopic::new("t-1", ResendTopicSubscription::OptIn),
+            ResendTopic::new("t-2", ResendTopicSubscription::OptOut),
+        ]
+    );
+    let endless = client.contact_topics("steve@example.com").await;
+    assert!(
+        matches!(endless, Err(ResendError::Decode(_))),
+        "a page promising more but holding none must end the read: {endless:?}"
+    );
+
+    let seen = stand_in.seen();
+    assert_resend_headers(&seen);
+    let calls: Vec<(Method, &str, Option<&Value>)> = seen
+        .iter()
+        .map(|r| (r.method.clone(), r.path.as_str(), r.body.as_ref()))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![
+            (
+                Method::POST,
+                "/contacts",
+                Some(&json!({
+                    "email": "steve@example.com",
+                    "segments": [{ "id": "seg-fr" }],
+                    "topics": [{ "id": "t-1", "subscription": "opt_in" }],
+                }))
+            ),
+            (
+                Method::GET,
+                "/contacts/steve@example.com/topics?limit=100",
+                None
+            ),
+            (
+                Method::GET,
+                "/contacts/steve@example.com/topics?limit=100&after=t-1",
+                None
+            ),
+            (
+                Method::GET,
+                "/contacts/steve@example.com/topics?limit=100",
+                None
+            ),
         ]
     );
 }

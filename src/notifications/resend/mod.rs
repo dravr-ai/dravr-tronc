@@ -47,11 +47,14 @@ use tracing::warn;
 use crate::http_client::describe_request_error;
 
 pub use broadcasts::ResendBroadcast;
-pub use contacts::{ResendContact, ResendContactDeleted, ResendContactUpdate};
+pub use contacts::{
+    ResendContact, ResendContactDeleted, ResendContactUpdate, ResendTopic, ResendTopicSubscription,
+};
 pub use email::{ResendBody, ResendEmail, ResendMessage, ResendReceipt};
 pub use webhook::{
-    verify_resend_webhook, ResendContactEventData, ResendWebhookError, ResendWebhookEvent,
-    ResendWebhookHeaders, CONTACT_UPDATED_EVENT,
+    verify_resend_webhook, ResendContactEventData, ResendContactTopicsEventData,
+    ResendWebhookError, ResendWebhookEvent, ResendWebhookHeaders, CONTACT_TOPICS_UPDATED_EVENT,
+    CONTACT_UPDATED_EVENT,
 };
 
 /// Origin of Resend's API: where every call goes unless a caller names another

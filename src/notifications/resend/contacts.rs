@@ -1,4 +1,4 @@
-// ABOUTME: Resend contacts — create, update and delete a team's global contact, and add it to a segment
+// ABOUTME: Resend contacts — create, update and delete a team's global contact, add it to a segment, read its topics
 // ABOUTME: A contact's `unsubscribed` is global: true keeps every broadcast from reaching it
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -18,6 +18,46 @@ use super::{path_segment, ResendClient, ResendError, ResendId, ResendObject};
 /// Resend's contacts path.
 const CONTACTS_PATH: &str = "/contacts";
 
+/// The most items Resend returns in one page of a list.
+const LIST_PAGE_LIMIT: u8 = 100;
+
+/// Whether a contact receives the broadcasts sent to a topic.
+///
+/// A topic-scoped broadcast reaches only contacts whose subscription to that
+/// topic is [`OptIn`](Self::OptIn); a broadcast with no topic ignores topic
+/// subscriptions altogether.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+#[non_exhaustive]
+pub enum ResendTopicSubscription {
+    /// The contact receives the topic's broadcasts.
+    OptIn,
+    /// The contact does not receive the topic's broadcasts.
+    OptOut,
+}
+
+/// A contact's subscription to one topic: what a contact is created with, what
+/// `GET /contacts/{id_or_email}/topics` lists, and what a
+/// `contact.topics.updated` event carries.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct ResendTopic {
+    /// The topic's id.
+    pub id: String,
+    /// The contact's subscription to it.
+    pub subscription: ResendTopicSubscription,
+}
+
+impl ResendTopic {
+    /// The subscription `subscription` to the topic `id`.
+    pub fn new(id: impl Into<String>, subscription: ResendTopicSubscription) -> Self {
+        Self {
+            id: id.into(),
+            subscription,
+        }
+    }
+}
+
 /// A contact to create.
 #[derive(Debug, Clone, PartialEq, Eq)]
 #[non_exhaustive]
@@ -36,6 +76,9 @@ pub struct ResendContact {
     pub properties: BTreeMap<String, String>,
     /// The segments the contact joins, by id.
     pub segment_ids: Vec<String>,
+    /// The contact's topic subscriptions. A topic not named keeps the
+    /// topic's default subscription.
+    pub topics: Vec<ResendTopic>,
 }
 
 impl ResendContact {
@@ -48,6 +91,7 @@ impl ResendContact {
             unsubscribed: None,
             properties: BTreeMap::new(),
             segment_ids: Vec::new(),
+            topics: Vec::new(),
         }
     }
 
@@ -78,6 +122,16 @@ impl ResendContact {
     /// This contact, also joining the segment `segment_id`.
     pub fn with_segment(mut self, segment_id: impl Into<String>) -> Self {
         self.segment_ids.push(segment_id.into());
+        self
+    }
+
+    /// This contact, with `subscription` to the topic `topic_id`.
+    pub fn with_topic(
+        mut self,
+        topic_id: impl Into<String>,
+        subscription: ResendTopicSubscription,
+    ) -> Self {
+        self.topics.push(ResendTopic::new(topic_id, subscription));
         self
     }
 }
@@ -163,6 +217,16 @@ struct ContactPayload<'a> {
     properties: Option<&'a BTreeMap<String, String>>,
     #[serde(skip_serializing_if = "Vec::is_empty")]
     segments: Vec<SegmentRef<'a>>,
+    #[serde(skip_serializing_if = "<[ResendTopic]>::is_empty")]
+    topics: &'a [ResendTopic],
+}
+
+/// One page of `GET /contacts/{id_or_email}/topics`. Each item also carries
+/// the topic's name, description and creation time, which are not read.
+#[derive(Deserialize)]
+struct TopicPage {
+    has_more: bool,
+    data: Vec<ResendTopic>,
 }
 
 impl<'a> ContactPayload<'a> {
@@ -178,6 +242,7 @@ impl<'a> ContactPayload<'a> {
                 .iter()
                 .map(|id| SegmentRef { id })
                 .collect(),
+            topics: &contact.topics,
         }
     }
 
@@ -189,6 +254,7 @@ impl<'a> ContactPayload<'a> {
             unsubscribed: update.unsubscribed,
             properties: (!update.properties.is_empty()).then_some(&update.properties),
             segments: Vec::new(),
+            topics: &[],
         }
     }
 }
@@ -272,6 +338,40 @@ impl ResendClient {
         );
         self.call(&Method::POST, &path, None::<&()>).await
     }
+
+    /// Every topic subscription of the contact `id_or_email`, a contact id or
+    /// an email address (`GET /contacts/{id_or_email}/topics`), following
+    /// Resend's pages to the last.
+    ///
+    /// # Errors
+    ///
+    /// As [`create_contact`](Self::create_contact), the success answer being a
+    /// list of `{id, subscription}`; [`ResendError::Decode`] also when a page
+    /// says more follow but is empty, which would otherwise never end.
+    pub async fn contact_topics(&self, id_or_email: &str) -> Result<Vec<ResendTopic>, ResendError> {
+        let base = format!(
+            "{}/topics?limit={LIST_PAGE_LIMIT}",
+            contact_path(id_or_email)
+        );
+        let mut topics: Vec<ResendTopic> = Vec::new();
+        loop {
+            let path = topics.last().map_or_else(
+                || base.clone(),
+                |last| format!("{base}&after={}", path_segment(&last.id)),
+            );
+            let page: TopicPage = self.call(&Method::GET, &path, None::<&()>).await?;
+            let more = page.has_more;
+            if more && page.data.is_empty() {
+                return Err(ResendError::Decode(
+                    "a page of contact topics said more follow but held none".to_owned(),
+                ));
+            }
+            topics.extend(page.data);
+            if !more {
+                return Ok(topics);
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -293,7 +393,9 @@ mod tests {
             .with_property("locale", "fr")
             .with_property("role", "athlete")
             .with_segment("seg-1")
-            .with_segment("seg-2");
+            .with_segment("seg-2")
+            .with_topic("topic-weekly", ResendTopicSubscription::OptIn)
+            .with_topic("topic-digest", ResendTopicSubscription::OptOut);
         let sent: Value = serde_json::to_value(ContactPayload::create(&full)).expect("json"); // Safe: test assertion
         assert_eq!(
             sent,
@@ -304,6 +406,10 @@ mod tests {
                 "unsubscribed": false,
                 "properties": { "locale": "fr", "role": "athlete" },
                 "segments": [{ "id": "seg-1" }, { "id": "seg-2" }],
+                "topics": [
+                    { "id": "topic-weekly", "subscription": "opt_in" },
+                    { "id": "topic-digest", "subscription": "opt_out" },
+                ],
             })
         );
     }
@@ -322,6 +428,10 @@ mod tests {
         assert_eq!(
             sent,
             json!({ "unsubscribed": true, "properties": { "locale": "en" } })
+        );
+        assert!(
+            sent.get("topics").is_none(),
+            "an update never carries topics"
         );
     }
 

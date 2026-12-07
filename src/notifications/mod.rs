@@ -15,7 +15,8 @@
 //!   mail ([`ResendMessage`] adds headers such as `List-Unsubscribe`), contacts
 //!   and broadcasts — retrying a `429` within Resend's advertised reset
 //! - [`verify_resend_webhook`]: Verify the Svix signature on a Resend webhook,
-//!   whose `contact.updated` data is [`ResendContactEventData`]
+//!   whose `contact.updated` data is [`ResendContactEventData`] and whose
+//!   `contact.topics.updated` data is [`ResendContactTopicsEventData`]
 //! - [`PostHogClient`]: Fire-and-forget `PostHog` capture-API analytics sink
 //! - [`ErrorNotificationLayer`]: A `tracing::Layer` that intercepts ERROR-level
 //!   events and dispatches them to configured channels with batching,
@@ -34,8 +35,9 @@ pub use error_layer::ErrorNotificationLayer;
 pub use posthog::PostHogClient;
 pub use resend::{
     verify_resend_webhook, ResendBody, ResendBroadcast, ResendClient, ResendContact,
-    ResendContactDeleted, ResendContactEventData, ResendContactUpdate, ResendEmail, ResendError,
-    ResendId, ResendMessage, ResendObject, ResendReceipt, ResendWebhookError, ResendWebhookEvent,
-    ResendWebhookHeaders, CONTACT_UPDATED_EVENT,
+    ResendContactDeleted, ResendContactEventData, ResendContactTopicsEventData,
+    ResendContactUpdate, ResendEmail, ResendError, ResendId, ResendMessage, ResendObject,
+    ResendReceipt, ResendTopic, ResendTopicSubscription, ResendWebhookError, ResendWebhookEvent,
+    ResendWebhookHeaders, CONTACT_TOPICS_UPDATED_EVENT, CONTACT_UPDATED_EVENT,
 };
 pub use slack::{SlackClient, SlackFile, SlackResult};
