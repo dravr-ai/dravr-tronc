@@ -29,6 +29,8 @@ use subtle::ConstantTimeEq;
 
 use crate::dates::Timestamp;
 
+use super::ResendTopic;
+
 /// The header carrying the delivery's message id.
 const SVIX_ID: &str = "svix-id";
 
@@ -57,6 +59,13 @@ const BASE64: GeneralPurpose = GeneralPurpose::new(
 /// The `type` of the event Resend sends when a contact changes, e.g. when it
 /// unsubscribes through a broadcast's unsubscribe link.
 pub const CONTACT_UPDATED_EVENT: &str = "contact.updated";
+
+/// The `type` of the event Resend sends when a contact's topic subscriptions
+/// change, e.g. an opt-out on Resend's preferences page.
+///
+/// Its data is [`ResendContactTopicsEventData`]. Resend sends it for a change
+/// to an existing contact's topics, and not for a contact created with them.
+pub const CONTACT_TOPICS_UPDATED_EVENT: &str = "contact.topics.updated";
 
 /// Why a webhook delivery was refused.
 ///
@@ -251,12 +260,30 @@ pub struct ResendContactEventData {
     pub updated_at: String,
 }
 
+/// The `data` of a [`CONTACT_TOPICS_UPDATED_EVENT`]: the contact's address
+/// and its topic subscriptions. Resend sends no contact id with it.
+///
+/// Deliveries can arrive out of order, so a handler that must act on the
+/// contact's present state reads it with
+/// [`ResendClient::contact_topics`](super::ResendClient::contact_topics)
+/// rather than trusting one delivery's `topics`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
+pub struct ResendContactTopicsEventData {
+    /// The contact's email address.
+    pub email: String,
+    /// The contact's topic subscriptions, as the event reported them.
+    #[serde(default)]
+    pub topics: Vec<ResendTopic>,
+}
+
 #[cfg(test)]
 mod tests {
     use base64::engine::general_purpose::STANDARD;
     use reqwest::header::HeaderValue;
     use serde_json::json;
 
+    use super::super::ResendTopicSubscription;
     use super::*;
 
     const KEY: &[u8] = b"a 25-byte test signing ke";
@@ -488,5 +515,37 @@ mod tests {
         let typed: ResendWebhookEvent<ResendContactEventData> =
             serde_json::from_value(body).expect("typed event"); // Safe: test assertion
         assert_eq!(typed.data.id, "e169aa45-1ecf-4183-9955-b1499d5701d3");
+    }
+
+    /// The shape Resend delivered on 2026-12-07 for a `PATCH` of a contact's
+    /// topics: an address and the subscriptions, no contact id.
+    #[test]
+    fn a_contact_topics_updated_event_reads_its_subscriptions() {
+        let body = json!({
+            "type": "contact.topics.updated",
+            "created_at": "2026-12-07T21:26:44.000Z",
+            "data": {
+                "email": "probe-topics@example.com",
+                "topics": [
+                    { "id": "791dc64f-cce1-4fbe-be7c-30cc1d6d735b", "subscription": "opt_out" }
+                ]
+            }
+        });
+
+        let event: ResendWebhookEvent<ResendContactTopicsEventData> =
+            serde_json::from_value(body).expect("typed event"); // Safe: test assertion
+        assert_eq!(event.event_type, CONTACT_TOPICS_UPDATED_EVENT);
+        assert_eq!(event.data.email, "probe-topics@example.com");
+        assert_eq!(
+            event.data.topics,
+            vec![ResendTopic::new(
+                "791dc64f-cce1-4fbe-be7c-30cc1d6d735b",
+                ResendTopicSubscription::OptOut
+            )]
+        );
+
+        let bare: ResendContactTopicsEventData =
+            serde_json::from_value(json!({ "email": "a@example.com" })).expect("bare data"); // Safe: test assertion
+        assert!(bare.topics.is_empty(), "absent topics read as none");
     }
 }
