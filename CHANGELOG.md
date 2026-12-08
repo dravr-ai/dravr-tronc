@@ -1,5 +1,16 @@
 # Changelog
 
+## [8.8.0] — 2026-12-08
+
+### Added
+
+- feat(apns): Apple .p8 key, APNs provider client and FakeApns
+
+### Fixed
+
+- fix(deps): serde_json 1.0.157 clears three RUSTSEC advisories
+
+
 ## [8.7.0] — 2026-12-06
 
 ### Added
