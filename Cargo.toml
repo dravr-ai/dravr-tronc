@@ -58,7 +58,15 @@ schema-validation = ["dep:jsonschema"]
 # which a server binary has no use for.
 # With google-iam it also brings `testkit::TestIssuer`, which signs test tokens
 # from an openssl PEM key — hence jsonwebtoken's use_pem.
-testkit = ["http-client", "dep:tower", "dep:http-body-util", "jsonwebtoken?/use_pem"]
+# With apns it also brings `testkit::FakeApns`, an HTTP/2-only stand-in for
+# Apple's push service, which is why axum's http2 server is turned on here.
+testkit = ["http-client", "apns", "axum/http2", "dep:tower", "dep:http-body-util", "jsonwebtoken?/use_pem"]
+# `dravr_tronc::apple::AppleP8Key`, the `.p8` key Apple issues for Sign in
+# with Apple and for APNs, proven to sign ES256 at load; and
+# `notifications::apns`, the APNs provider client over HTTP/2 with a cached
+# provider token. Opt-in because it pulls the JWT stack with PEM parsing and
+# reqwest's HTTP/2, which a service that never talks to Apple has no use for.
+apns = ["http-client", "dep:jsonwebtoken", "jsonwebtoken/use_pem", "reqwest/http2"]
 # Google Cloud service-to-service auth, both ends of the handshake: an
 # `IdTokenSource` for the caller and a verifying middleware for the callee.
 # Also `mcp::caller`: the verified caller identity a platform-minted JWT

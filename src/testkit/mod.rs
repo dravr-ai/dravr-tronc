@@ -1,4 +1,4 @@
-// ABOUTME: Testkit for MCP servers built on tronc — a test client, a port-0 server, assertions
+// ABOUTME: Testkit for servers built on tronc — an MCP test client, a port-0 server, assertions, FakeApns
 // ABOUTME: Feature `testkit`, for a consumer's dev-dependencies; drives a server the way a client does
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -23,6 +23,9 @@
 //!   authorization server: a fresh RSA key, its JWK set served on loopback,
 //!   and a minter of caller tokens, so a server gated by
 //!   `mcp::caller::CallerAuthHook` is tested end to end.
+//! - [`FakeApns`] stands in for Apple's push service on loopback, HTTP/2
+//!   only: it records every push and answers from a script, for a test of a
+//!   sender built on `notifications::apns::ApnsClient`.
 //! - [`mod@assert`] holds assertions on tool results and JSON-RPC responses, and
 //!   [`assert::assert_tools_snapshot`], which pins a server's whole
 //!   `tools/list` to a committed file.
@@ -35,12 +38,14 @@
 //! assert_tool_success(&result);
 //! ```
 
+mod apns;
 pub mod assert;
 mod client;
 #[cfg(feature = "google-iam")]
 mod issuer;
 mod server;
 
+pub use apns::{FakeApns, FakeApnsAnswer, FakeApnsRequest};
 pub use client::{
     Exchange, McpTestClient, RawResponse, ServerRequestHandler, TestClientError,
     TESTKIT_CLIENT_NAME,

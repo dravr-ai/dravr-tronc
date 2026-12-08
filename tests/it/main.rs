@@ -8,6 +8,11 @@
 //!
 //! Run one module with `cargo test --test it -- <module>::`.
 
+// cfg(test) for the same reason as the date suites below: the key helper
+// unwraps outside a #[test] function.
+#[cfg(test)]
+#[cfg(feature = "apns")]
+mod apns_test;
 mod client_channel_test;
 #[cfg(feature = "computation")]
 mod computation_test;

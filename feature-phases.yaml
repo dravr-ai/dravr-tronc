@@ -58,3 +58,8 @@ features:
     current: no fleet host answers a call with an input_required result; the variant is served to modern-revision clients only and is exercised only by tronc's own tests
     advance_when: a fleet host returns CallToolOutcome InputRequired for a call that needs more from its client (or sheds load with retry_with_state), authenticates the requestState it round-trips, and tests the client's retry carrying inputResponses
     review_by: 2026-12-15
+  - name: apns-provider
+    surface: Cargo.toml feature apns (src/apple AppleP8Key, src/notifications/apns ApnsClient ApnsPayload ApnsNotification ApnsOutcome ApnsEnvironment, src/testkit/apns.rs FakeApns)
+    current: no fleet Cargo.toml enables apns, so no service loads a .p8 through AppleP8Key or pushes through ApnsClient; dravr-platform loads its Sign in with Apple key with its own proven_signing_key (pierre-auth config apple_sign_in) and sends no push (carnet#1857)
+    advance_when: dravr-platform's Sign in with Apple config loads its key through dravr_tronc apple AppleP8Key with proven_signing_key deleted, and dravr-commere's push_to_devices sends through ApnsClient with a test of its own against FakeApns asserting a DeadToken retires the device row (carnet#1857 S2 and S3)
+    review_by: 2026-12-22

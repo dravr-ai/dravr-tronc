@@ -12,8 +12,9 @@
 //! CLI argument parsing, and tracing initialization.
 //!
 //! Opt-in leaf helpers ride along behind their own features: `geo` (the
-//! great-circle distance and the encoded-polyline codec) and `text` (accent
-//! folding for matching typed names).
+//! great-circle distance and the encoded-polyline codec), `text` (accent
+//! folding for matching typed names) and `apns` (Apple's `.p8` key and the
+//! APNs provider client).
 //!
 //! ## Quick Start
 //!
@@ -36,6 +37,8 @@
     )
 )]
 
+#[cfg(feature = "apns")]
+pub mod apple;
 pub mod dates;
 #[cfg(feature = "dpop")]
 pub mod dpop;
@@ -47,7 +50,7 @@ pub mod http_client;
 #[cfg(feature = "google-iam")]
 pub mod iam;
 pub mod mcp;
-#[cfg(feature = "notifications")]
+#[cfg(any(feature = "notifications", feature = "apns"))]
 pub mod notifications;
 #[cfg(feature = "notifications")]
 pub mod notify;

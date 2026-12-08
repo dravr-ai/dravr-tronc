@@ -34,6 +34,10 @@ jobs:
       - run: cargo check --all-targets --features schema-validation
       # DPoP alone, as a resource server enables it without google-iam.
       - run: cargo check --all-targets --features dpop
+      # APNs alone, the library only: the test targets pull the testkit, which
+      # brings notifications' neighbours in through http-client and would hide
+      # an item notifications::apns reaches that only `notifications` gates.
+      - run: cargo check --lib --features apns
       # The emitter profile. Every other job passes --features notifications,
       # so without this nothing catches an item being moved back behind that
       # feature. NOTIFY_TARGET is the case that matters: a crate that only
