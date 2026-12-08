@@ -1,4 +1,4 @@
-// ABOUTME: The SQLite shapes the date types read and write, shared by the sqlx 0.8 and 0.9 codecs
+// ABOUTME: The SQLite shapes the date types read and write, shared by every sqlx line's codecs
 // ABOUTME: The date-time and time formats sqlx's chrono decoder tries, Unix seconds, and Julian days
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0

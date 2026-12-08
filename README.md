@@ -270,7 +270,7 @@ once, last. See [Request guard](#request-guard).
 | `server::log_ceiling` | `TargetCeiling` / `LevelCeilings` — a filter AND-ed with `EnvFilter` that drops a target's spans and events above its ceiling, for a dependency whose TRACE output carries secrets |
 | `error` | `ErrorResponse` for REST APIs + JSON-RPC error code constants |
 | `geo` *(feature `geo`)* | `meters_between` — the great-circle distance between two `(latitude, longitude)` points; `geo::polyline` — Google's encoded-polyline codec at precision 5 (Strava's `summary_polyline`): `decode_polyline` is strict (a truncated value, a latitude without its longitude, a character outside `?`..=`~`, an over-long value or a point off the globe decodes to `None`, never to the prefix that parsed), `encode_polyline` writes every point, `overview` reduces a recorded path to at most 500 points, both ends kept |
-| `dates` | Dravr-owned date types — `Timestamp`, `CivilDate`, `CivilTime`, `CivilDateTime`, `Weekday`, `Elapsed`, `Offset`, compile-time-checked `Pattern`s (`date_pattern!`), and `Zone` *(feature `zones`)* on a compiled-in IANA zone database; chrono's exact serde bytes and leniency; sqlx 0.8 and 0.9 codecs *(features `sqlx08-sqlite`, `sqlx08-postgres`, `sqlx09-sqlite`, `sqlx09-postgres`)* and JSON schemas *(feature `schemars1`)*. See [Date types](#date-types) |
+| `dates` | Dravr-owned date types — `Timestamp`, `CivilDate`, `CivilTime`, `CivilDateTime`, `Weekday`, `Elapsed`, `Offset`, compile-time-checked `Pattern`s (`date_pattern!`), and `Zone` *(feature `zones`)* on a compiled-in IANA zone database; chrono's exact serde bytes and leniency; sqlx 0.9 codecs *(features `sqlx09-sqlite`, `sqlx09-postgres`)* and JSON schemas *(feature `schemars1`)*. See [Date types](#date-types) |
 
 ## Choosing an auth mechanism
 
@@ -574,8 +574,8 @@ signature, and what they promise is what the code already relied on.
 | JSON (serde) | The bytes chrono's default serde wrote: `2026-11-17T10:00:00.100Z`, `2026-11-17`, `"Mon"`. Reading keeps chrono's leniency |
 | Rejections | chrono's error kind and message for the same bad input (`input contains invalid characters`, `premature end of input`, …), in `FromStr` and in serde |
 | `to_rfc3339()` | The same name and bytes: `2026-11-17T10:00:00.100+00:00` |
-| SQLite (feature `sqlx08-sqlite` or `sqlx09-sqlite`) | The text sqlx's chrono support stored, and every shape it read, including `datetime('now')` rows |
-| PostgreSQL (feature `sqlx08-postgres` or `sqlx09-postgres`) | The same binary `timestamptz`, `timestamp`, `date` and `time` values, and their arrays |
+| SQLite (feature `sqlx09-sqlite`) | The text sqlx's chrono support stored, and every shape it read, including `datetime('now')` rows |
+| PostgreSQL (feature `sqlx09-postgres`) | The same binary `timestamptz`, `timestamp`, `date` and `time` values, and their arrays |
 | JSON schema (feature `schemars1`) | `date-time`, `date`, `partial-date-time`, `partial-time`, the weekday enum |
 | Zones (feature `zones`) | IANA zones by exact name, on a zone database compiled into the binary (`Zone::database_release()` names it); gaps and folds reported as chrono-tz reported them |
 | Offsets | What a `DateTime<FixedOffset>` kept: `Timestamp::parse_with_offset` (serde's leniency) and `parse_from_str_with_offset` (`%z`, `%:z`, `%#z`) return the instant and the `Offset` it was written in; `"+05:30".parse::<Offset>()` reads what `FixedOffset::from_str` read |

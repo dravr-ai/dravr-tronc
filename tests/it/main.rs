@@ -64,9 +64,6 @@ mod dates_pattern_test;
 #[cfg(feature = "schemars1")]
 mod dates_schema_test;
 #[cfg(test)]
-#[cfg(any(feature = "sqlx08-postgres", feature = "sqlx08-sqlite"))]
-mod dates_sqlx08;
-#[cfg(test)]
 #[cfg(any(feature = "sqlx09-postgres", feature = "sqlx09-sqlite"))]
 mod dates_sqlx09;
 #[cfg(test)]

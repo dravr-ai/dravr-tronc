@@ -1,5 +1,5 @@
 // ABOUTME: SQLite storage goldens through real sqlx: rows written by sqlx's chrono support and by the date types
-// ABOUTME: Pins the stored text and every shape sqlx reads; included once per sqlx line by dates_sqlx08.rs and dates_sqlx09.rs
+// ABOUTME: Pins the stored text and every shape sqlx reads; included by each sqlx line's module (`dates_sqlx09.rs`)
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai
@@ -44,8 +44,8 @@ const RAW: &str = "SELECT
 
 async fn database() -> SqliteConnection {
     // A private in-memory database: `sqlite::memory:` is a shared-cache name
-    // each sqlx line numbers from zero, so the 0.8 and 0.9 suites in one
-    // binary would open each other's tables.
+    // each sqlx line numbers from zero, so two lines' suites in one binary
+    // would open each other's tables.
     let mut connection = SqliteConnection::connect("sqlite://?mode=memory&cache=private")
         .await
         .unwrap();

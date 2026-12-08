@@ -1,5 +1,5 @@
 // ABOUTME: sqlx SQLite codecs for the date types: the text sqlx's chrono support stores, and every shape it reads
-// ABOUTME: Included once per sqlx line by sqlx08.rs and sqlx09.rs, against the `sqlx` each names
+// ABOUTME: Included by each sqlx line's module (`sqlx09.rs`), against the `sqlx` that line names
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai

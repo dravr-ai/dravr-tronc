@@ -1,4 +1,4 @@
-// ABOUTME: The PostgreSQL binary and text values of the date types, shared by the sqlx 0.8 and 0.9 codecs
+// ABOUTME: The PostgreSQL binary and text values of the date types, shared by every sqlx line's codecs
 // ABOUTME: timestamptz, timestamp and time as microseconds, date as days, all counted from 2000-01-01
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0

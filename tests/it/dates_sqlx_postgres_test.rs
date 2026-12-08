@@ -1,5 +1,5 @@
 // ABOUTME: PostgreSQL encoding goldens: the bytes the date types send, written out and compared with sqlx's chrono encoder
-// ABOUTME: No server is contacted; included once per sqlx line by dates_sqlx08.rs and dates_sqlx09.rs
+// ABOUTME: No server is contacted; included by each sqlx line's module (`dates_sqlx09.rs`)
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai

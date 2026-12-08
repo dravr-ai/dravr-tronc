@@ -125,14 +125,11 @@ text = ["dep:unicode-normalization"]
 # `summary_polyline`). No dependencies; opt-in so a server that draws no route
 # compiles none of it.
 geo = []
-# sqlx 0.8 `Type`/`Encode`/`Decode` for the date types, one feature per
+# sqlx 0.9 `Type`/`Encode`/`Decode` for the date types, one feature per
 # driver so a PostgreSQL-only service does not build SQLite's C library. Named
-# after the sqlx line they implement: sqlx 0.9 support is a new feature beside
-# these, never a change to them.
-sqlx08-sqlite = ["dep:sqlx08", "sqlx08/sqlite"]
-sqlx08-postgres = ["dep:sqlx08", "sqlx08/postgres"]
-# The same codecs for sqlx 0.9. `sqlite-bundled` is the least of 0.9's SQLite
-# features that builds the driver, as 0.8's `sqlite` was.
+# after the sqlx line they implement: support for a later sqlx line is a new
+# feature beside these, never a change to them. `sqlite-bundled` is the least
+# of 0.9's SQLite features that builds the driver.
 sqlx09-sqlite = ["dep:sqlx09", "sqlx09/sqlite-bundled"]
 sqlx09-postgres = ["dep:sqlx09", "sqlx09/postgres"]
 # `schemars::JsonSchema` for the date types: the schemas chrono's `chrono04`
@@ -192,7 +189,6 @@ ring = { version = "0.17", default-features = false, optional = true }
 schemars = { version = "1.2", default-features = false, features = ["derive", "std"], optional = true }
 # The traits the date types implement so `.bind(x)` and `row.get()` take them.
 # No runtime, no TLS, no macros: only the driver crates that define the traits.
-sqlx08 = { package = "sqlx", version = "0.8.6", default-features = false, optional = true }
 sqlx09 = { package = "sqlx", version = "0.9.1", default-features = false, optional = true }
 serde = { version = "1", features = ["derive"] }
 # SHA-256 of a tool definition (`Tool::def_hash`), which every tools/list
@@ -251,7 +247,6 @@ proptest = "1.12"
 # chrono, chrono-tz and sqlx's chrono support do today.
 chrono = { version = "0.4", features = ["serde"] }
 chrono-tz = "0.10"
-sqlx08 = { package = "sqlx", version = "0.8.6", default-features = false, features = ["sqlite", "postgres", "chrono", "runtime-tokio"] }
 sqlx09 = { package = "sqlx", version = "0.9.1", default-features = false, features = ["sqlite-bundled", "postgres", "chrono", "runtime-tokio"] }
 schemars = { version = "1.2", default-features = false, features = ["derive", "std", "chrono04"] }
 http = "1"

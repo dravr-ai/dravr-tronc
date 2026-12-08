@@ -1,5 +1,5 @@
 // ABOUTME: The date types' sqlx 0.9 codecs against sqlx 0.9's own chrono support, SQLite and PostgreSQL
-// ABOUTME: Names the 0.9 crate `sqlx` and includes the goldens it shares with the other sqlx line
+// ABOUTME: Names the 0.9 crate `sqlx` and includes the goldens every sqlx line shares
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
 // Copyright (c) 2026 dravr.ai
