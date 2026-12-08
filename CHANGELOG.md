@@ -1,5 +1,12 @@
 # Changelog
 
+## [8.9.0] — 2026-12-08
+
+### Added
+
+- feat(resend): contact topics and the contact.topics.updated event
+
+
 ## [8.8.0] — 2026-12-08
 
 ### Added
