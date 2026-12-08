@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.0.0] — 2026-12-08
+
+### Added
+
+- feat(dates)!: drop the sqlx 0.8 codecs and their SQLite advisory
+
+
 ## [8.9.0] — 2026-12-08
 
 ### Added

@@ -16,7 +16,7 @@ Building an MCP server in Rust means writing the same boilerplate every time: JS
 
 ```toml
 [dependencies]
-dravr-tronc = "8.9"
+dravr-tronc = "9.0"
 ```
 
 ### 1. Define your state and tools
