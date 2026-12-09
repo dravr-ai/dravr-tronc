@@ -25,7 +25,7 @@ use axum::response::{IntoResponse, Response};
 use axum::Router;
 use dravr_tronc::notifications::{
     ResendBody, ResendBroadcast, ResendClient, ResendContact, ResendContactUpdate, ResendEmail,
-    ResendError, ResendTopic, ResendTopicSubscription,
+    ResendError, ResendListedContact, ResendTopic, ResendTopicSubscription,
 };
 use reqwest::Client;
 use serde_json::{json, Value};
@@ -298,6 +298,62 @@ async fn a_contact_is_created_with_its_topics_and_its_topics_are_read_page_by_pa
                 None
             ),
         ]
+    );
+}
+
+#[tokio::test]
+async fn contacts_are_listed_page_by_page_and_by_segment() {
+    let (client, stand_in) = client_and_stand_in(vec![
+        ok(r#"{"object":"list","has_more":true,"data":[
+            {"id":"c-1","email":"steve@example.com","first_name":"Steve","last_name":"","created_at":"2026-12-09 18:00:00+00","unsubscribed":false}
+        ]}"#),
+        ok(r#"{"object":"list","has_more":false,"data":[
+            {"id":"c-2","email":"ada@example.com","created_at":"2026-12-09 18:00:01+00","unsubscribed":true}
+        ]}"#),
+        ok(r#"{"object":"list","has_more":false,"data":[]}"#),
+        ok(r#"{"object":"list","has_more":true,"data":[]}"#),
+    ])
+    .await;
+
+    let all = client.list_contacts(Some("seg-fr")).await.unwrap();
+    let ids: Vec<(&str, &str, bool)> = all
+        .iter()
+        .map(|c: &ResendListedContact| (c.id.as_str(), c.email.as_str(), c.unsubscribed))
+        .collect();
+    assert_eq!(
+        ids,
+        vec![
+            ("c-1", "steve@example.com", false),
+            ("c-2", "ada@example.com", true),
+        ],
+        "every page's contacts must be returned, in order"
+    );
+    let none = client.list_contacts(None).await.unwrap();
+    assert!(none.is_empty(), "an empty team lists no contact: {none:?}");
+    let endless = client.list_contacts(None).await;
+    assert!(
+        matches!(endless, Err(ResendError::Decode(_))),
+        "a page promising more but holding none must end the read: {endless:?}"
+    );
+
+    let seen = stand_in.seen();
+    assert_resend_headers(&seen);
+    let calls: Vec<(Method, &str)> = seen
+        .iter()
+        .map(|r| (r.method.clone(), r.path.as_str()))
+        .collect();
+    assert_eq!(
+        calls,
+        vec![
+            (Method::GET, "/contacts?limit=100&segment_id=seg-fr"),
+            (
+                Method::GET,
+                "/contacts?limit=100&segment_id=seg-fr&after=c-1"
+            ),
+            (Method::GET, "/contacts?limit=100"),
+            (Method::GET, "/contacts?limit=100"),
+        ],
+        "the listing must page by the last id and keep the segment filter"
     );
 }
 

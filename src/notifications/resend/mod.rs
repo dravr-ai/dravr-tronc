@@ -48,7 +48,8 @@ use crate::http_client::describe_request_error;
 
 pub use broadcasts::ResendBroadcast;
 pub use contacts::{
-    ResendContact, ResendContactDeleted, ResendContactUpdate, ResendTopic, ResendTopicSubscription,
+    ResendContact, ResendContactDeleted, ResendContactUpdate, ResendListedContact, ResendTopic,
+    ResendTopicSubscription,
 };
 pub use email::{ResendBody, ResendEmail, ResendMessage, ResendReceipt};
 pub use webhook::{

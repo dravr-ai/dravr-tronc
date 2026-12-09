@@ -55,9 +55,9 @@ pub use posthog::PostHogClient;
 pub use resend::{
     verify_resend_webhook, ResendBody, ResendBroadcast, ResendClient, ResendContact,
     ResendContactDeleted, ResendContactEventData, ResendContactTopicsEventData,
-    ResendContactUpdate, ResendEmail, ResendError, ResendId, ResendMessage, ResendObject,
-    ResendReceipt, ResendTopic, ResendTopicSubscription, ResendWebhookError, ResendWebhookEvent,
-    ResendWebhookHeaders, CONTACT_TOPICS_UPDATED_EVENT, CONTACT_UPDATED_EVENT,
+    ResendContactUpdate, ResendEmail, ResendError, ResendId, ResendListedContact, ResendMessage,
+    ResendObject, ResendReceipt, ResendTopic, ResendTopicSubscription, ResendWebhookError,
+    ResendWebhookEvent, ResendWebhookHeaders, CONTACT_TOPICS_UPDATED_EVENT, CONTACT_UPDATED_EVENT,
 };
 #[cfg(feature = "notifications")]
 pub use slack::{SlackClient, SlackFile, SlackResult};

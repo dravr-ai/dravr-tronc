@@ -1,4 +1,4 @@
-// ABOUTME: Resend contacts — create, update and delete a team's global contact, add it to a segment, read its topics
+// ABOUTME: Resend contacts — create, update, delete and list a team's global contacts, join a segment, read topics
 // ABOUTME: A contact's `unsubscribed` is global: true keeps every broadcast from reaching it
 //
 // SPDX-License-Identifier: MIT OR Apache-2.0
@@ -183,6 +183,27 @@ impl ResendContactUpdate {
     }
 }
 
+/// A contact as `GET /contacts` lists it. Resend also lists its first and
+/// last name and creation time, which are not read.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[non_exhaustive]
+pub struct ResendListedContact {
+    /// The contact's id.
+    pub id: String,
+    /// The contact's email address.
+    pub email: String,
+    /// Whether the contact unsubscribed from every broadcast.
+    #[serde(default)]
+    pub unsubscribed: bool,
+}
+
+/// One page of `GET /contacts`.
+#[derive(Deserialize)]
+struct ContactPage {
+    has_more: bool,
+    data: Vec<ResendListedContact>,
+}
+
 /// What Resend answers a deleted contact with.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
 #[non_exhaustive]
@@ -337,6 +358,47 @@ impl ResendClient {
             path_segment(segment_id)
         );
         self.call(&Method::POST, &path, None::<&()>).await
+    }
+
+    /// Every contact of the team, or only those in the segment `segment_id`
+    /// (`GET /contacts`), following Resend's pages to the last.
+    ///
+    /// # Errors
+    ///
+    /// As [`create_contact`](Self::create_contact), the success answer being
+    /// a list of `{id, email, unsubscribed}`; [`ResendError::Decode`] also when
+    /// a page says more follow but is empty, which would otherwise never end.
+    pub async fn list_contacts(
+        &self,
+        segment_id: Option<&str>,
+    ) -> Result<Vec<ResendListedContact>, ResendError> {
+        let base = segment_id.map_or_else(
+            || format!("{CONTACTS_PATH}?limit={LIST_PAGE_LIMIT}"),
+            |segment| {
+                format!(
+                    "{CONTACTS_PATH}?limit={LIST_PAGE_LIMIT}&segment_id={}",
+                    path_segment(segment)
+                )
+            },
+        );
+        let mut contacts: Vec<ResendListedContact> = Vec::new();
+        loop {
+            let path = contacts.last().map_or_else(
+                || base.clone(),
+                |last| format!("{base}&after={}", path_segment(&last.id)),
+            );
+            let page: ContactPage = self.call(&Method::GET, &path, None::<&()>).await?;
+            let more = page.has_more;
+            if more && page.data.is_empty() {
+                return Err(ResendError::Decode(
+                    "a page of contacts said more follow but held none".to_owned(),
+                ));
+            }
+            contacts.extend(page.data);
+            if !more {
+                return Ok(contacts);
+            }
+        }
     }
 
     /// Every topic subscription of the contact `id_or_email`, a contact id or
