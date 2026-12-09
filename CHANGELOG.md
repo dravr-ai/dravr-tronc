@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.1.0] — 2026-12-09
+
+### Added
+
+- feat(resend): list a team's contacts, or one segment's, page by page
+
+
 ## [9.0.0] — 2026-12-08
 
 ### Added
