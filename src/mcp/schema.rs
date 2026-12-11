@@ -122,6 +122,26 @@ pub enum TaskSupport {
     Required,
 }
 
+/// One way a client may authenticate a call to a tool, as a host declares it
+/// in the tool's `securitySchemes` (`OpenAI` Apps SDK per-tool auth).
+///
+/// Serialized with its kind under `type`: `{"type":"noauth"}`, or
+/// `{"type":"oauth2","scopes":["..."]}`. A tool listing both may be called
+/// anonymously and does more for a signed-in caller.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "lowercase")]
+#[non_exhaustive]
+pub enum SecurityScheme {
+    /// The tool may be called without credentials.
+    Noauth,
+    /// The tool needs an OAuth 2.0 access token carrying `scopes`.
+    Oauth2 {
+        /// The scopes the token must grant; empty means any token will do.
+        #[serde(default)]
+        scopes: Vec<String>,
+    },
+}
+
 /// Tool definition exposed via `tools/list`.
 ///
 /// `input_schema` is a raw JSON Schema value so each tool can describe arbitrary
@@ -156,6 +176,15 @@ pub struct Tool {
     /// never returns one — the safe reading for every pre-Tasks client.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub execution: Option<ToolExecution>,
+    /// How a client may authenticate a call to this tool, top-level beside
+    /// `inputSchema` (`OpenAI` Apps SDK). Absent means the tool declares
+    /// nothing and the server's own auth applies.
+    #[serde(
+        rename = "securitySchemes",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub security_schemes: Option<Vec<SecurityScheme>>,
     /// The definition's `_meta` object. The server writes
     /// `def_hash` under [`TOOL_META_KEY`] into it on every `tools/list` (see
     /// [`Self::with_def_hash`]); a host may carry its own keys beside it.
@@ -177,8 +206,10 @@ impl Tool {
     /// The definition's hash, `sha256:<64 hex digits>`: SHA-256 over the
     /// canonical JSON ([`crate::mcp::canonical`]: keys sorted at every depth,
     /// no whitespace) of everything a client is shown about the tool (name,
-    /// description, input and output schema, annotations, task support),
-    /// `_meta` excluded, since the hash itself lives there.
+    /// description, input and output schema, annotations, task support,
+    /// security schemes), `_meta` excluded, since the hash itself lives there.
+    /// The security schemes are hashed because a change of the auth a tool
+    /// asks for is a change of its definition.
     ///
     /// A client that pins tool definitions keeps the hash it approved and
     /// alerts when `tools/list` serves another one: any change to what the
@@ -242,6 +273,7 @@ impl Tool {
             output_schema: None,
             annotations: None,
             execution: None,
+            security_schemes: None,
             meta: None,
         }
     }
@@ -264,6 +296,14 @@ impl Tool {
     #[must_use]
     pub const fn with_execution(mut self, execution: ToolExecution) -> Self {
         self.execution = Some(execution);
+        self
+    }
+
+    /// This tool declaring how a client may authenticate a call to it, as
+    /// its top-level `securitySchemes`.
+    #[must_use]
+    pub fn with_security_schemes(mut self, schemes: Vec<SecurityScheme>) -> Self {
+        self.security_schemes = Some(schemes);
         self
     }
 }
@@ -1864,6 +1904,7 @@ mod tests {
             output_schema: None,
             annotations: None,
             execution: None,
+            security_schemes: None,
             meta: None,
         };
         let json = serde_json::to_value(&tool).expect("serialize"); // Safe: test assertion
@@ -1880,7 +1921,12 @@ mod tests {
         assert_eq!(wire["name"], "t");
         assert_eq!(wire["description"], "A test");
         assert_eq!(wire["inputSchema"], json!({"type": "object"}));
-        for absent in ["outputSchema", "annotations", "execution"] {
+        for absent in [
+            "outputSchema",
+            "annotations",
+            "execution",
+            "securitySchemes",
+        ] {
             assert!(
                 wire.get(absent).is_none(),
                 "a bare tool declares no {absent}"
@@ -2407,5 +2453,88 @@ mod tests {
             "model": "m"
         }));
         assert!(unknown_role.is_err(), "a role is user or assistant");
+    }
+
+    #[test]
+    fn security_schemes_serialize_top_level_in_the_apps_sdk_shape() {
+        let tool = Tool::new("search", "Searches", json!({"type": "object"}))
+            .with_security_schemes(vec![
+                SecurityScheme::Noauth,
+                SecurityScheme::Oauth2 {
+                    scopes: vec!["search.read".to_owned()],
+                },
+            ]);
+        let wire = serde_json::to_value(&tool).expect("serialize"); // Safe: test assertion
+        assert_eq!(
+            wire["securitySchemes"],
+            json!([{"type": "noauth"}, {"type": "oauth2", "scopes": ["search.read"]}])
+        );
+        assert!(wire.get("security_schemes").is_none());
+        assert!(
+            wire.get("_meta").is_none(),
+            "the schemes are not under _meta"
+        );
+    }
+
+    #[test]
+    fn security_schemes_are_absent_when_none() {
+        let wire = serde_json::to_value(Tool::new("t", "d", json!({"type": "object"})))
+            .expect("serialize"); // Safe: test assertion
+        assert!(wire.get("securitySchemes").is_none());
+    }
+
+    #[test]
+    fn security_schemes_round_trip() {
+        let wire = json!({
+            "name": "t",
+            "description": "d",
+            "inputSchema": {"type": "object"},
+            "securitySchemes": [{"type": "noauth"}, {"type": "oauth2", "scopes": ["a", "b"]}]
+        });
+        let tool: Tool = serde_json::from_value(wire.clone()).expect("deserialize"); // Safe: test assertion
+        assert_eq!(
+            tool.security_schemes,
+            Some(vec![
+                SecurityScheme::Noauth,
+                SecurityScheme::Oauth2 {
+                    scopes: vec!["a".to_owned(), "b".to_owned()],
+                },
+            ])
+        );
+        assert_eq!(serde_json::to_value(&tool).expect("serialize"), wire); // Safe: test assertion
+
+        let scopeless: SecurityScheme =
+            serde_json::from_value(json!({"type": "oauth2"})).expect("deserialize"); // Safe: test assertion
+        assert_eq!(scopeless, SecurityScheme::Oauth2 { scopes: Vec::new() });
+        assert!(serde_json::from_value::<SecurityScheme>(json!({"type": "apikey"})).is_err());
+    }
+
+    #[test]
+    fn def_hash_changes_with_the_security_schemes() {
+        let bare = Tool::new("t", "d", json!({"type": "object"}));
+        let open = bare
+            .clone()
+            .with_security_schemes(vec![SecurityScheme::Noauth]);
+        let read = bare
+            .clone()
+            .with_security_schemes(vec![SecurityScheme::Oauth2 {
+                scopes: vec!["read".to_owned()],
+            }]);
+        let write = bare
+            .clone()
+            .with_security_schemes(vec![SecurityScheme::Oauth2 {
+                scopes: vec!["write".to_owned()],
+            }]);
+        let hashes = [
+            bare.def_hash(),
+            open.def_hash(),
+            read.def_hash(),
+            write.def_hash(),
+        ];
+        for (i, a) in hashes.iter().enumerate() {
+            for b in &hashes[i + 1..] {
+                assert_ne!(a, b, "a change of auth is a change of definition");
+            }
+        }
     }
 }

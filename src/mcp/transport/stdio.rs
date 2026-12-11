@@ -268,6 +268,7 @@ mod tests {
                 output_schema: None,
                 annotations: None,
                 execution: None,
+                security_schemes: None,
                 meta: None,
             }
         }
@@ -306,6 +307,7 @@ mod tests {
                 output_schema: None,
                 annotations: None,
                 execution: None,
+                security_schemes: None,
                 meta: None,
             }
         }
@@ -558,6 +560,7 @@ mod tests {
                 output_schema: None,
                 annotations: None,
                 execution: None,
+                security_schemes: None,
                 meta: None,
             }
         }
