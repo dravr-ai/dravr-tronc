@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.2.0] — 2026-12-11
+
+### Added
+
+- feat(mcp): per-tool securitySchemes on Tool
+
+
 ## [9.1.0] — 2026-12-09
 
 ### Added
