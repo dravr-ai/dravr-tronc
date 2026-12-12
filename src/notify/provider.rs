@@ -26,6 +26,19 @@ pub trait RoutingProvider: Send + Sync + 'static {
     /// Look up the rule for `event`. `None` means "no rule registered" —
     /// `NotifyLayer` will fall back to its configured default rule if any.
     fn route_for(&self, event: &str) -> Option<RoutingRule>;
+
+    /// Whether this occurrence of `event`, with its merged fields, posts to
+    /// Slack.
+    ///
+    /// A rule decides per event name; this decides per occurrence, so a
+    /// provider can turn away some lines of an event by field value (the
+    /// cost line of a background probe) while the rest still post. The layer
+    /// asks after the rule's `enabled` and environment checks. The analytics
+    /// capture never reaches it: a turned-away occurrence is still captured.
+    /// Defaults to admitting every occurrence.
+    fn admits(&self, _event: &str, _fields: &HashMap<String, String>) -> bool {
+        true
+    }
 }
 
 /// In-memory `RoutingProvider`. Holds a frozen map; mutate via the builder

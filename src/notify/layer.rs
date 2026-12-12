@@ -167,7 +167,10 @@ impl<R: RoutingProvider> NotifyLayer<R> {
             return;
         };
 
-        if !rule.enabled || !rule.allows_env(&slack.environment) {
+        if !rule.enabled
+            || !rule.allows_env(&slack.environment)
+            || !slack.provider.admits(event_name, fields)
+        {
             return;
         }
 
@@ -718,6 +721,95 @@ mod tests {
             0,
             "the rule's sampling was never consulted"
         );
+    }
+
+    /// Routes every event to a batched rule and turns away the occurrences a
+    /// background probe made, the way a host drops its probes' cost lines.
+    struct TurnsAwayProbes;
+
+    impl RoutingProvider for TurnsAwayProbes {
+        fn route_for(&self, _event: &str) -> Option<RoutingRule> {
+            let mut rule = RoutingRule::to_channel("#costs");
+            rule.batch = Some(super::super::rule::BatchRule {
+                interval: Duration::from_mins(1),
+            });
+            Some(rule)
+        }
+
+        fn admits(&self, _event: &str, fields: &HashMap<String, String>) -> bool {
+            fields
+                .get("call_type")
+                .is_none_or(|kind| kind != "health_probe")
+        }
+    }
+
+    fn queued_lines<R: RoutingProvider>(layer: &NotifyLayer<R>, event: &str) -> usize {
+        let guard = layer.inner.batches.lock().expect("mutex not poisoned"); // Safe: test assertion
+        guard
+            .by_event
+            .get(event)
+            .map_or(0, |buffer| buffer.lines.len())
+    }
+
+    #[tokio::test]
+    async fn a_turned_away_occurrence_never_posts_and_the_next_one_does() {
+        let layer = NotifyLayer::new(dummy_slack(), Arc::new(TurnsAwayProbes), "dev".to_owned());
+        let probe = HashMap::from([("call_type".to_owned(), "health_probe".to_owned())]);
+        layer.dispatch("embacle.cost_usd", &probe);
+        assert_eq!(
+            queued_lines(&layer, "embacle.cost_usd"),
+            0,
+            "the probe's line was turned away before it reached Slack"
+        );
+
+        let chat = HashMap::from([("call_type".to_owned(), "chat".to_owned())]);
+        layer.dispatch("embacle.cost_usd", &chat);
+        assert_eq!(
+            queued_lines(&layer, "embacle.cost_usd"),
+            1,
+            "an occurrence the provider admits still posts"
+        );
+    }
+
+    #[tokio::test]
+    async fn a_turned_away_occurrence_is_still_captured() {
+        let calls = Arc::new(AtomicU64::new(0));
+        let posthog = Arc::new(PostHogClient::with_host("phc_test", "http://127.0.0.1:1"));
+        let layer = NotifyLayer::builder(dummy_slack(), Arc::new(TurnsAwayProbes), "dev".into())
+            .with_analytics(
+                Arc::new(CountingAnalytics {
+                    calls: Arc::clone(&calls),
+                    capture: true,
+                }),
+                posthog,
+            )
+            .build();
+        let probe_layer = layer.clone();
+        with_default(tracing_subscriber::registry().with(layer), || {
+            tracing::info!(
+                target: NOTIFY_TARGET,
+                event = "embacle.cost_usd",
+                call_type = "health_probe",
+                "LLM call cost"
+            );
+        });
+        assert_eq!(
+            calls.load(Ordering::Relaxed),
+            1,
+            "analytics saw the probe's line"
+        );
+        assert_eq!(
+            queued_lines(&probe_layer, "embacle.cost_usd"),
+            0,
+            "Slack did not"
+        );
+    }
+
+    #[test]
+    fn a_provider_admits_every_occurrence_by_default() {
+        let provider = StaticRoutingProvider::new();
+        let probe = HashMap::from([("call_type".to_owned(), "health_probe".to_owned())]);
+        assert!(provider.admits("embacle.cost_usd", &probe));
     }
 
     #[tokio::test]

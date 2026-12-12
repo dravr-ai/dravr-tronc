@@ -16,6 +16,8 @@
 //! `tenant_id` / `user_id` context, looks up a [`RoutingRule`] from the
 //! [`RoutingProvider`], applies dedup / sampling / env filtering / batching,
 //! and posts a Slack message via [`SlackClient`](crate::notifications::SlackClient).
+//! The provider can also turn away one occurrence of an event by its field
+//! values ([`RoutingProvider::admits`]) while the event's other lines post.
 //!
 //! With an [`AnalyticsProvider`] and a
 //! [`PostHogClient`](crate::notifications::PostHogClient) attached, every
