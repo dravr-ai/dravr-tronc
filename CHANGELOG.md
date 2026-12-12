@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.4.0] — 2026-12-12
+
+### Added
+
+- feat(notify): a provider can turn away one line by its field values
+
+
 ## [9.3.0] — 2026-12-12
 
 ### Added
