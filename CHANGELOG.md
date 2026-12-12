@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.3.0] — 2026-12-12
+
+### Added
+
+- feat(notify): lay Slack notices out as a labelled field grid
+
+
 ## [9.2.0] — 2026-12-11
 
 ### Added
