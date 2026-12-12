@@ -59,6 +59,7 @@
 
 mod layer;
 mod provider;
+mod render;
 mod rule;
 mod state;
 mod visit;
