@@ -364,7 +364,7 @@ async fn elicit(ctx: &ToolContext, request: &ElicitRequest, label: &str) -> Tool
         Ok(ElicitResult { action, content }) => ToolResponse::text(format!(
             "{label}: action={}, content={}",
             json!(action).as_str().unwrap_or_default(),
-            content.map(Value::Object).unwrap_or_default()
+            content.map_or_default(Value::Object)
         )),
         Err(e) => ToolResponse::error(format!("Elicitation failed: {e}")),
     }

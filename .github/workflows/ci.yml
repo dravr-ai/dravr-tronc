@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@v2
       - run: cargo check --all-targets
       - run: cargo check --all-targets --features notifications
@@ -53,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: clippy
       - uses: Swatinem/rust-cache@v2
@@ -61,7 +61,7 @@ jobs:
       # --all-features, not a hand-picked list: google-iam's tests sat behind a
       # feature no job enabled, so the ID-token middleware two deployed services
       # rely on compiled here but never ran.
-      - run: cargo clippy --all-targets --all-features --quiet
+      - run: cargo clippy --workspace --all-targets --all-features --quiet
 
   fmt:
     name: Format
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: dtolnay/rust-toolchain@1.100.0
         with:
           components: rustfmt
       - run: cargo fmt --all --check
@@ -86,10 +86,10 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@v2
       - run: cargo test
-      - run: cargo test --all-features
+      - run: cargo test --workspace --all-features
 
   conformance:
     name: MCP conformance
@@ -98,7 +98,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-      - uses: dtolnay/rust-toolchain@1.99.1
+      - uses: dtolnay/rust-toolchain@1.100.0
       - uses: Swatinem/rust-cache@v2
       - uses: actions/setup-node@v4
         with:
@@ -136,6 +136,8 @@ jobs:
         run: sudo apt-get install -y ripgrep
       - name: Run architectural validation
         run: .build/validation/validate.sh
+      - name: Branch-CI proof table matches this workflow
+        run: bash .build/validation/branch-ci-proof-table.sh
 
   # The one check a branch rule or a reader needs: green only when every job
   # above succeeded. `!cancelled()` runs it after a failure too, and comparing

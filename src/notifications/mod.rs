@@ -20,7 +20,7 @@
 //! - [`PostHogClient`]: Fire-and-forget `PostHog` capture-API analytics sink
 //! - [`ErrorNotificationLayer`]: A `tracing::Layer` that intercepts ERROR-level
 //!   events and dispatches them to configured channels with batching,
-//!   deduplication, and rate limiting.
+//!   deduplication, and rate limiting, which delay an error and never drop it.
 //! - `apns` *(feature `apns`)*: the APNs provider client — `ApnsClient` sends
 //!   an `ApnsNotification` to one device token and answers an `ApnsOutcome`.
 //!

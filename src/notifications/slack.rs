@@ -218,12 +218,21 @@ impl SlackClient {
     /// posts the file's bytes to the `upload_url` the reservation answered
     /// with, so the server at `api_origin` decides where they go.
     pub fn with_api_origin(config: &SlackConfig, api_origin: impl Into<String>) -> Self {
+        Self::with_http_client(config, api_origin, Client::new())
+    }
+
+    /// [`with_api_origin`](Self::with_api_origin), sending through `http`
+    pub(super) fn with_http_client(
+        config: &SlackConfig,
+        api_origin: impl Into<String>,
+        http: Client,
+    ) -> Self {
         let mut api_origin = api_origin.into();
         while api_origin.ends_with('/') {
             api_origin.pop();
         }
         Self {
-            http: Client::new(),
+            http,
             api_origin,
             bot_token: config.bot_token.clone(),
             signing_secret: config.signing_secret.clone(),
@@ -627,10 +636,7 @@ mod tests {
             .timeout(STAND_IN_WAIT)
             .build()
             .unwrap(); // Safe: test assertion
-        SlackClient {
-            http,
-            ..SlackClient::with_api_origin(&test_config(), format!("http://{addr}"))
-        }
+        SlackClient::with_http_client(&test_config(), format!("http://{addr}"), http)
     }
 
     /// The next request line the stand-in saw.

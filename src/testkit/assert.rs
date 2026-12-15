@@ -116,8 +116,7 @@ pub fn assert_rpc_error(response: &JsonRpcResponse, code: i32) -> String {
     response
         .error
         .as_ref()
-        .map(|e| e.message.clone())
-        .unwrap_or_default()
+        .map_or_default(|e| e.message.clone())
 }
 
 /// Assert a server's `tools/list` matches the snapshot committed at `path`.

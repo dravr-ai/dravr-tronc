@@ -19,9 +19,11 @@ pub struct NotificationConfig {
     pub email: Option<EmailConfig>,
     /// How long to batch errors before sending a digest (default: 5 seconds)
     pub batch_window: Duration,
-    /// Maximum messages per minute across all channels (default: 10)
+    /// Maximum messages per minute on each channel (default: 10). Errors over
+    /// it wait for the next free slot; `0` sends nothing
     pub max_messages_per_minute: u32,
-    /// Minimum interval between alerts for the same error key (default: 30 seconds)
+    /// Minimum interval between alerts for the same error key (default: 30
+    /// seconds). Repeats inside it are reported together once it has passed
     pub dedup_window: Duration,
     /// Service name included in notifications for identification
     pub service_name: String,

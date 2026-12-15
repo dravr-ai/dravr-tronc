@@ -31,11 +31,18 @@ impl EmailClient {
     ///
     /// [`ResendError::MissingApiKey`] when the configured key is empty.
     pub fn new(config: &EmailConfig) -> Result<Self, ResendError> {
-        Ok(Self {
-            resend: ResendClient::new(Client::new(), config.resend_api_key.clone())?,
+        let resend = ResendClient::new(Client::new(), config.resend_api_key.clone())?;
+        Ok(Self::with_resend_client(config, resend))
+    }
+
+    /// An email client for the sender and recipients of `config`, sending
+    /// through `resend`
+    pub(super) fn with_resend_client(config: &EmailConfig, resend: ResendClient) -> Self {
+        Self {
+            resend,
             from_address: config.from_address.clone(),
             to_addresses: config.to_addresses.clone(),
-        })
+        }
     }
 
     /// Send an error alert email

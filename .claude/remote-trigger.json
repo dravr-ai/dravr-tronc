@@ -1,0 +1,73 @@
+{
+  "$comment": "Rust compiles run in a Claude Code on the web session, never on the Mac. Read by remote-trigger.sh prepare (dravr-savoir platform/skills/remote-trigger), run from this checkout by its path in a dravr-platform checkout. The default run is this repo's whole pre-push gate; its CLEAN, recorded with .build/validation/remote-verdict.sh record <sha> satellite-gate, lets the local gate skip clippy and the tests for exactly that tree (dravr-build-config README, satellite gate).",
+  "forced": [
+    {
+      "match": "cargo clippy",
+      "why": "strict clippy is heavy; the cloud runs it exactly as CI does"
+    }
+  ],
+  "permitted": [
+    {
+      "pattern": "(^|[[:space:]])(\\./)?scripts/ci/pre-push-validate\\.sh$",
+      "why": "the whole satellite gate: locally it compiles only without a recorded cloud CLEAN for HEAD's tree"
+    },
+    {
+      "match": "cargo test"
+    },
+    {
+      "match": "cargo check"
+    },
+    {
+      "match": "cargo build"
+    }
+  ],
+  "prohibited": [
+    {
+      "match": "git push",
+      "why": "outward-facing: a remote runner never publishes"
+    },
+    {
+      "match": "cargo publish",
+      "why": "outward-facing: the release workflow alone publishes to crates.io"
+    },
+    {
+      "pattern": "(^|[[:space:];&|(])gh[[:space:]]+(release|workflow|pr|issue|api)",
+      "why": "outward-facing GitHub action"
+    },
+    {
+      "pattern": "carnet\\.sh",
+      "why": "outward-facing: writes the tracker"
+    },
+    {
+      "pattern": "\\.envrc|direnv|\\.env([[:space:]]|$)|_SECRET|_TOKEN=",
+      "why": "touches secrets, which would travel into a cloud session"
+    }
+  ],
+  "unlisted": "local",
+  "sessions": {
+    "remote_role": "verify",
+    "rules": [
+      "A cloud session builds and tests the patch prepare sends and answers a VERDICT. It never commits, pushes, releases or writes the tracker."
+    ]
+  },
+  "remote": {
+    "$comment": "No dependency in Cargo.lock comes from git, so the sources are this repo and its submodules: .build, and llm-registre nested under it.",
+    "describe": "the dravr-tronc crate",
+    "sources": [
+      "dravr-ai/dravr-tronc",
+      "dravr-ai/dravr-build-config",
+      "dravr-ai/llm-registre"
+    ],
+    "bootstrap": [
+      "git submodule update --init --recursive",
+      "rustup component add clippy rustfmt"
+    ],
+    "run_prefix": "CARGO_BUILD_WARNINGS=deny",
+    "default_command": "scripts/ci/pre-push-validate.sh",
+    "default_label": "satellite-gate",
+    "patch_command": ".build/validation/remote-verdict.sh patch",
+    "sent_command": ".build/validation/remote-verdict.sh sent",
+    "fallback": "push a feature/* or claude/* branch and let its CI run",
+    "clean_keep": "target"
+  }
+}

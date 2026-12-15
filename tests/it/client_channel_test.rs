@@ -133,7 +133,7 @@ fn registry() -> ToolRegistry<State> {
                         Ok(answer) => ToolResponse::text(format!(
                             "{:?} {}",
                             answer.action,
-                            answer.content.map(Value::Object).unwrap_or_default()
+                            answer.content.map_or_default(Value::Object)
                         )),
                         Err(ClientRequestError::Rpc(error)) => {
                             ToolResponse::error(format!("client error {}", error.code))
