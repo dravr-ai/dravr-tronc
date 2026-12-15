@@ -1,5 +1,12 @@
 # Changelog
 
+## [9.5.0] — 2026-12-15
+
+### Fixed
+
+- fix(notifications): errors over a limit wait, none is dropped
+
+
 ## [9.4.0] — 2026-12-12
 
 ### Added
